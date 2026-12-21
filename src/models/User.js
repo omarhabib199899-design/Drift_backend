@@ -57,6 +57,35 @@ const UserSchema = new mongoose.Schema(
     },
     emailOtp: String, // stores hashed OTP
     emailOtpExpire: Date,
+
+    // ── Identity verification (passport / national ID) ───────────────────────
+    // The document image itself lives in GridFS; only its id is kept here, so
+    // a user record can be read freely without carrying the document around.
+    verification: {
+      status: {
+        type: String,
+        enum: ["not_submitted", "pending", "approved", "rejected"],
+        default: "not_submitted",
+      },
+      documentType: {
+        type: String,
+        enum: ["passport", "national_id"],
+        default: null,
+      },
+      documentNumber: { type: String, trim: true },
+      nationality: { type: String, trim: true },
+      expiryDate: Date,
+      fileId: { type: mongoose.Schema.Types.ObjectId, default: null },
+      mimeType: String,
+      submittedAt: Date,
+      reviewedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+      reviewedAt: Date,
+      rejectionReason: String,
+    },
   },
   { timestamps: true },
 );
@@ -121,6 +150,10 @@ UserSchema.methods.generateEmailOtp = function () {
   this.emailOtpExpire = Date.now() + 1 * 60 * 1000; // 10 minutes
 
   return otp; // send this in the email
+};
+
+UserSchema.methods.isIdVerified = function () {
+  return this.verification?.status === "approved";
 };
 
 module.exports = mongoose.model("User", UserSchema);
