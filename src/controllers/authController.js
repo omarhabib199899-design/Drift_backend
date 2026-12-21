@@ -7,6 +7,7 @@ const {
   forgotPasswordTemplate,
   otpTemplate,
 } = require("../utils/emailTemplates");
+const { baseUrl, openAppPage, expiredPage, isToken } = require("../utils/appLink");
 const rewards = require("../services/rewardsService");
 
 // Helper: create token and send response
@@ -287,7 +288,7 @@ exports.forgotPassword = asyncHandler(async (req, res, next) => {
   const resetToken = user.getResetPasswordToken();
   await user.save({ validateBeforeSave: false });
 
-  const resetUrl = `${process.env.API_URL}/api/auth/reset-redirect/${resetToken}`;
+  const resetUrl = `${baseUrl(req)}/api/auth/reset-redirect/${resetToken}`;
 
   try {
     await sendEmail({
@@ -313,7 +314,19 @@ exports.forgotPassword = asyncHandler(async (req, res, next) => {
 // ── @access  Public
 exports.resetRedirect = asyncHandler(async (req, res) => {
   const { token } = req.params;
-  res.redirect(`drift://resetpassword/${token}`);
+  if (!isToken(token)) {
+    return res.status(400).type("html").send(
+      expiredPage("That link isn't valid", "Request a new password reset from the Drift app."),
+    );
+  }
+  res.type("html").send(
+    openAppPage({
+      deepLink: `drift://resetpassword/${token}`,
+      heading: "Reset your password",
+      body: "Tap below to open Drift and choose a new password.",
+      action: "Open Drift",
+    }),
+  );
 });
 
 // ── @route   PUT /api/auth/resetpassword/:resettoken
@@ -345,7 +358,19 @@ exports.resetPassword = asyncHandler(async (req, res, next) => {
 // ── @access  Public
 exports.inviteRedirect = asyncHandler(async (req, res) => {
   const { token } = req.params;
-  res.redirect(`drift://acceptinvite/${token}`);
+  if (!isToken(token)) {
+    return res.status(400).type("html").send(
+      expiredPage("That link isn't valid", "Ask for a fresh invitation email."),
+    );
+  }
+  res.type("html").send(
+    openAppPage({
+      deepLink: `drift://acceptinvite/${token}`,
+      heading: "Welcome to Drift",
+      body: "Tap below to open Drift and set your password.",
+      action: "Open Drift",
+    }),
+  );
 });
 
 // ── @route   PUT /api/auth/accept-invite/:token

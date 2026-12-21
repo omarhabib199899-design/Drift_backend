@@ -6,6 +6,7 @@ const Resort = require('../models/Resort');
 const Booking = require('../models/Booking');
 const sendEmail = require('../utils/sendEmail');
 const { invitationTemplate } = require('../utils/emailTemplates');
+const { baseUrl } = require('../utils/appLink');
 
 // ── @route   GET /api/admin/users
 // ── @access  Private — super_admin
@@ -20,11 +21,11 @@ exports.getUsers = asyncHandler(async (req, res) => {
 });
 
 // ── Helper: send (or re-send) the invite email for a resort admin ──────────
-const sendInviteEmail = async (user, resortName) => {
+const sendInviteEmail = async (req, user, resortName) => {
   const inviteToken = user.getInviteToken();
   await user.save({ validateBeforeSave: false });
 
-  const inviteUrl = `${process.env.API_URL}/api/auth/invite-redirect/${inviteToken}`;
+  const inviteUrl = `${baseUrl(req)}/api/auth/invite-redirect/${inviteToken}`;
 
   await sendEmail({
     to: user.email,
@@ -63,7 +64,7 @@ exports.createResortAdmin = asyncHandler(async (req, res, next) => {
   }
 
   try {
-    await sendInviteEmail(user, resort ? resort.name : 'Resort Booking');
+    await sendInviteEmail(req, user, resort ? resort.name : 'Resort Booking');
   } catch (err) {
     await user.deleteOne();
     if (resortId) await Resort.findByIdAndUpdate(resortId, { admin: null });
@@ -88,7 +89,7 @@ exports.resendInvite = asyncHandler(async (req, res, next) => {
   }
 
   try {
-    await sendInviteEmail(user, user.resort ? user.resort.name : 'Resort Booking');
+    await sendInviteEmail(req, user, user.resort ? user.resort.name : 'Resort Booking');
   } catch (err) {
     return next(new ErrorResponse('Could not send invitation email. Please try again.', 500));
   }

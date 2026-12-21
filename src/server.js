@@ -37,6 +37,11 @@ if (!process.env.VERCEL) {
 
 const app = express();
 
+// Vercel terminates TLS in front of us, so req.protocol reads "http" and
+// req.ip is the proxy unless Express is told to believe x-forwarded-*.
+// The reset and invite emails build their own address from those headers.
+app.set("trust proxy", 1);
+
 // ── Security headers ───────────────────────────────────────────────────────
 app.use(helmet());
 
