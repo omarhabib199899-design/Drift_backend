@@ -96,6 +96,7 @@ app.use("/api/bookings", require("./routes/bookingRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 app.use("/api/verifications", require("./routes/verificationRoutes"));
 app.use("/api/rewards", require("./routes/rewardsRoutes"));
+app.use("/api/community", require("./routes/communityRoutes"));
 
 // ── Health check ───────────────────────────────────────────────────────────
 app.get("/api/health", (req, res) => {

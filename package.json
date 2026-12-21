@@ -9,7 +9,8 @@
     "seed": "node src/utils/seeder.js",
     "test:rewards": "node test-rewards.cjs",
     "test:booking-rewards": "node test-booking-rewards.cjs",
-    "test": "node test-rewards.cjs && node test-booking-rewards.cjs"
+    "test": "node test-rewards.cjs && node test-booking-rewards.cjs && node test-community.cjs",
+    "test:community": "node test-community.cjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
