@@ -17,6 +17,20 @@ const ResortSchema = new mongoose.Schema(
       address: { type: String, required: true },
       city: { type: String, required: true },
       country: { type: String, required: true },
+
+      // Set when someone drops a pin. Null until then.
+      lat: {
+        type: Number,
+        default: null,
+        min: [-90, "Latitude must be between -90 and 90"],
+        max: [90, "Latitude must be between -90 and 90"],
+      },
+      lng: {
+        type: Number,
+        default: null,
+        min: [-180, "Longitude must be between -180 and 180"],
+        max: [180, "Longitude must be between -180 and 180"],
+      },
     },
     images: [
       {

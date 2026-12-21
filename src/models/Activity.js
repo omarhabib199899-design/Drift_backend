@@ -81,9 +81,26 @@ const ActivitySchema = new mongoose.Schema(
     },
     includes: [String], // ["Equipment", "Instructor", "Refreshments"]
     location: {
-      // Where in the resort
+      // Where in the resort, in words: "North jetty", "Spa, level 2"
       type: String,
       default: '',
+    },
+
+    // An optional pin for the meeting point, when the written location is not
+    // enough to find it.
+    coordinates: {
+      lat: {
+        type: Number,
+        default: null,
+        min: [-90, 'Latitude must be between -90 and 90'],
+        max: [90, 'Latitude must be between -90 and 90'],
+      },
+      lng: {
+        type: Number,
+        default: null,
+        min: [-180, 'Longitude must be between -180 and 180'],
+        max: [180, 'Longitude must be between -180 and 180'],
+      },
     },
   },
   {
