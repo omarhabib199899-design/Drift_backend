@@ -45,6 +45,24 @@ const PostSchema = new mongoose.Schema(
       },
     ],
 
+    // Where the post was taken, when the guest chose to say. The label is
+    // what to show; the pin is what a map app needs.
+    place: {
+      label: { type: String, trim: true, maxlength: 120, default: null },
+      lat: {
+        type: Number,
+        default: null,
+        min: [-90, "Latitude must be between -90 and 90"],
+        max: [90, "Latitude must be between -90 and 90"],
+      },
+      lng: {
+        type: Number,
+        default: null,
+        min: [-180, "Longitude must be between -180 and 180"],
+        max: [180, "Longitude must be between -180 and 180"],
+      },
+    },
+
     likeCount: { type: Number, default: 0, min: 0 },
     commentCount: { type: Number, default: 0, min: 0 },
 

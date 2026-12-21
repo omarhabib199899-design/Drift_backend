@@ -177,6 +177,69 @@ const PNG = Buffer.from(
     assert.strictEqual(r.body.data.length, 0);
   });
 
+  console.log("\nPlaces");
+
+  await t("a post can carry a pinned place", async () => {
+    const form = new FormData();
+    form.set("body", "Lunch here.");
+    form.set("placeLabel", "Blue Lagoon jetty");
+    form.set("placeLat", "27.9158");
+    form.set("placeLng", "34.3300");
+
+    const r = await api("/community/posts", { token: alice.token, method: "POST", form });
+    assert.strictEqual(r.status, 201);
+    assert.strictEqual(r.body.data.place.label, "Blue Lagoon jetty");
+    assert.strictEqual(r.body.data.place.lat, 27.9158);
+    assert.strictEqual(r.body.data.place.lng, 34.33);
+  });
+
+  await t("a post without a place reports none", async () => {
+    const r = await api("/community/posts", {
+      token: alice.token, method: "POST", body: { body: "No location on this one." },
+    });
+    assert.strictEqual(r.body.data.place, null);
+  });
+
+  await t("half a pin is dropped rather than stored", async () => {
+    const form = new FormData();
+    form.set("body", "Only a latitude.");
+    form.set("placeLat", "27.9158");
+
+    const r = await api("/community/posts", { token: alice.token, method: "POST", form });
+    assert.strictEqual(r.status, 201);
+    assert.strictEqual(r.body.data.place, null, "a one-sided pin was stored");
+  });
+
+  await t("a pin outside the real world is refused", async () => {
+    const form = new FormData();
+    form.set("body", "Off the map.");
+    form.set("placeLat", "999");
+    form.set("placeLng", "34.33");
+
+    const r = await api("/community/posts", { token: alice.token, method: "POST", form });
+    // Out of range never becomes a stored coordinate, whether it is rejected
+    // outright or simply ignored.
+    if (r.status === 201) assert.strictEqual(r.body.data.place, null);
+    else assert.strictEqual(r.status, 400);
+  });
+
+  await t("a label with no pin is still kept", async () => {
+    const form = new FormData();
+    form.set("body", "Somewhere near the pool.");
+    form.set("placeLabel", "By the main pool");
+
+    const r = await api("/community/posts", { token: alice.token, method: "POST", form });
+    assert.strictEqual(r.body.data.place.label, "By the main pool");
+    assert.strictEqual(r.body.data.place.lat, null);
+  });
+
+  await t("the place survives a round trip through the feed", async () => {
+    const feed = await api("/community/posts", { token: bob.token });
+    const pinned = feed.body.data.find((p) => p.place && p.place.lat === 27.9158);
+    assert.ok(pinned, "the pinned post is not in the feed");
+    assert.strictEqual(pinned.place.label, "Blue Lagoon jetty");
+  });
+
   // ── Likes ────────────────────────────────────────────────────────────────
   console.log("\nLikes");
 

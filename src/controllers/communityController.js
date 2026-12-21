@@ -29,12 +29,38 @@ function shapePost(post, { likedIds = new Set(), viewer } = {}) {
       isYou: Boolean(isOwn),
     },
     resort: post.resort ? { _id: post.resort._id || post.resort, name: post.resort.name } : null,
+    place:
+      post.place && (post.place.label || typeof post.place.lat === "number")
+        ? { label: post.place.label, lat: post.place.lat, lng: post.place.lng }
+        : null,
     likeCount: post.likeCount || 0,
     commentCount: post.commentCount || 0,
     likedByMe: likedIds.has(String(post._id)),
     status: post.status,
     createdAt: post.createdAt,
     canDelete: Boolean(isOwn) || (viewer && viewer.role !== "guest"),
+  };
+}
+
+// A pin sent with a post. Both coordinates must be real numbers in range, or
+// the pin is dropped: half a coordinate is worse than none, because it would
+// put the post at the equator.
+function readPlace(body = {}) {
+  const label = typeof body.placeLabel === "string" ? body.placeLabel.trim().slice(0, 120) : "";
+  const lat = Number(body.placeLat);
+  const lng = Number(body.placeLng);
+
+  const pinned =
+    Number.isFinite(lat) && Number.isFinite(lng) &&
+    lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
+    body.placeLat !== "" && body.placeLng !== "" &&
+    body.placeLat !== undefined && body.placeLng !== undefined;
+
+  if (!pinned && !label) return null;
+  return {
+    label: label || null,
+    lat: pinned ? lat : null,
+    lng: pinned ? lng : null,
   };
 }
 
@@ -166,6 +192,8 @@ exports.createPost = asyncHandler(async (req, res, next) => {
     throw err;
   }
 
+  const place = readPlace(req.body);
+
   let post;
   try {
     post = await Post.create({
@@ -173,6 +201,7 @@ exports.createPost = asyncHandler(async (req, res, next) => {
       resort: resortId,
       body,
       photos: stored,
+      ...(place ? { place } : {}),
     });
   } catch (err) {
     await Promise.all(stored.map((p) => deletePhoto(p.fileId)));
