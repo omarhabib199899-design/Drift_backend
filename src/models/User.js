@@ -58,6 +58,24 @@ const UserSchema = new mongoose.Schema(
     emailOtp: String, // stores hashed OTP
     emailOtpExpire: Date,
 
+    // ── Rewards wallet ───────────────────────────────────────────────────────
+    // balance and lifetimeEarned are a cache of the RewardTransaction ledger,
+    // kept here so a wallet can be read without replaying every entry. The
+    // ledger is the source of truth; these are rebuilt from it if they drift.
+    rewards: {
+      balance: { type: Number, default: 0, min: 0 },
+      lifetimeEarned: { type: Number, default: 0, min: 0 },
+      referralCode: { type: String, unique: true, sparse: true, uppercase: true },
+      referredBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+      },
+      // Set once the referrer has been paid for this account, so a guest can
+      // never earn their referrer a second reward.
+      referralRewarded: { type: Boolean, default: false },
+    },
+
     // ── Identity verification (passport / national ID) ───────────────────────
     // The document image itself lives in GridFS; only its id is kept here, so
     // a user record can be read freely without carrying the document around.

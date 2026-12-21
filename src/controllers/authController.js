@@ -7,6 +7,7 @@ const {
   forgotPasswordTemplate,
   otpTemplate,
 } = require("../utils/emailTemplates");
+const rewards = require("../services/rewardsService");
 
 // Helper: create token and send response
 const sendTokenResponse = (user, statusCode, res) => {
@@ -29,7 +30,7 @@ const sendTokenResponse = (user, statusCode, res) => {
 // ── @route   POST /api/auth/register
 // ── @access  Public (guest self-register only)
 exports.register = asyncHandler(async (req, res, next) => {
-  const { name, email, password, phone } = req.body;
+  const { name, email, password, phone, referralCode } = req.body;
 
   const existing = await User.findOne({ email });
   if (existing) {
@@ -61,6 +62,16 @@ exports.register = asyncHandler(async (req, res, next) => {
         500,
       ),
     );
+  }
+
+  // A bad or missing referral code must never block a sign-up, so this is
+  // attempted after the account is safely created and the email has gone out.
+  if (referralCode) {
+    try {
+      await rewards.attachReferrer(user._id, referralCode);
+    } catch (err) {
+      console.error("Referral attach failed:", err.message);
+    }
   }
 
   res.status(201).json({
@@ -188,6 +199,23 @@ exports.verifyOtp = asyncHandler(async (req, res, next) => {
   user.emailOtp = undefined;
   user.emailOtpExpire = undefined;
   await user.save({ validateBeforeSave: false });
+
+  // Welcome points land once the email is proven, not at sign-up, so an
+  // abandoned registration never mints points. Keyed per user, so a replayed
+  // verification cannot pay twice, and a failure here never blocks the login.
+  if (user.role === "guest") {
+    try {
+      await rewards.awardPoints({
+        userId: user._id,
+        type: "signup_bonus",
+        sourceKind: "user",
+        sourceId: user._id,
+        sourceKey: `signup:${user._id}`,
+      });
+    } catch (err) {
+      console.error("Signup bonus failed:", err.message);
+    }
+  }
 
   sendTokenResponse(user, 200, res);
 });

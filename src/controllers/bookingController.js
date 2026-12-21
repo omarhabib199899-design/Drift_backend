@@ -11,6 +11,7 @@ const {
   bookingCancelledTemplate,
   bookingRescheduledTemplate,
 } = require('../utils/emailTemplates');
+const rewards = require('../services/rewardsService');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -388,6 +389,23 @@ exports.completeBooking = asyncHandler(async (req, res, next) => {
 
   booking.status = 'completed';
   await booking.save();
+
+  // Loyalty is credited here and nowhere else: a booking becomes worth points
+  // only once it is actually completed. The booking id is the idempotency key,
+  // so completing the same booking twice pays once. A rewards failure must not
+  // undo a completed booking, so it is logged rather than thrown.
+  try {
+    await rewards.awardPoints({
+      userId: booking.guest,
+      type: 'booking_completed',
+      sourceKind: 'booking',
+      sourceId: booking._id,
+      sourceKey: `booking:${booking._id}`,
+    });
+    await rewards.settleReferral(booking.guest);
+  } catch (err) {
+    console.error('Reward award failed for booking', booking._id.toString(), err.message);
+  }
 
   res.status(200).json({ success: true, data: booking });
 });
